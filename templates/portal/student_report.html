@@ -1,0 +1,117 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<style>
+    .stats { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .stat { flex: 1 1 150px; background: #eef0fb; border-radius: 10px; padding: 14px; text-align: center; }
+    .stat b { display: block; font-size: 26px; }
+    .stat.low { background: #ffebee; color: #b71c1c; }
+    .stat.good { background: #e8f5e9; color: #1b5e20; }
+    .bar { background: #e0e0e0; border-radius: 8px; height: 14px; overflow: hidden; margin: 8px 0 4px; }
+    .bar > span { display: block; height: 100%; background: #2e7d32; }
+    .bar.low > span { background: #c62828; }
+    .badge.present { background: #2e7d32; } .badge.absent { background: #c62828; }
+    .badge.late { background: #ef6c00; } .badge.none { background: #607d8b; }
+</style>
+
+<div class="card">
+    <h1>Student Report</h1>
+    <p class="helptext">Pick a subject and enter the student's Ticket No. to see the average attendance and the homework for that subject.</p>
+    <form method="get">
+        <label>Subject</label>
+        <select name="subject" required>
+            <option value="">-- choose subject --</option>
+            {% for s in subjects %}
+            <option value="{{ s.id }}" {% if sel_subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Ticket No.</label>
+        <input type="text" name="ticket" value="{{ sel_ticket }}" inputmode="numeric" pattern="[0-9]+" title="Digits only" placeholder="Enter Ticket No." required>
+
+        <label>Batch / Class (optional)</label>
+        <select name="batch">
+            <option value="">All batches</option>
+            {% for c in batches %}
+            <option value="{{ c.id }}" {% if sel_batch == c.id|stringformat:"s" %}selected{% endif %}>{{ c.name }}</option>
+            {% endfor %}
+        </select>
+        <button class="btn" type="submit">Show Report</button>
+    </form>
+</div>
+
+{% if searched %}
+<div class="card">
+    <h2>{{ student_name|default:"Student" }} &ndash; Ticket No. {{ ticket }}</h2>
+    <p>Subject: <strong>{{ subject }}</strong>{% if batch %} &bull; Batch: <strong>{{ batch }}</strong>{% endif %}</p>
+    <p><a class="btn green" href="?subject={{ subject.id }}&amp;ticket={{ ticket|urlencode }}{% if batch %}&amp;batch={{ batch.id }}{% endif %}&amp;download=1">&#11015; Download Student Report (Excel)</a></p>
+
+    <h3>Attendance</h3>
+    {% if total %}
+    <div class="stats">
+        <div class="stat {% if is_low %}low{% else %}good{% endif %}"><b>{{ percent }}%</b>Average attendance</div>
+        <div class="stat"><b>{{ attended }}</b>Lectures attended</div>
+        <div class="stat"><b>{{ absent }}</b>Lectures missed</div>
+        <div class="stat"><b>{{ total }}</b>Total lectures</div>
+        <div class="stat"><b>{{ total_time }}</b>Total lecture time</div>
+        <div class="stat"><b>{{ attended_time }}</b>Time attended</div>
+    </div>
+    {% if untimed_count %}<p class="helptext">{{ untimed_count }} finished lecture{{ untimed_count|pluralize }} without a recorded duration {{ untimed_count|pluralize:"is,are" }} not counted in the times.</p>{% endif %}
+    <div class="bar {% if is_low %}low{% endif %}"><span style="width: {{ percent }}%"></span></div>
+    {% if is_low %}<p style="color:#b71c1c"><strong>Below {{ low_limit }}%</strong> &ndash; attendance is low.</p>{% endif %}
+    {% if attended == 0 %}<p class="helptext">No attendance record found for this Ticket No. in this subject. Check that the number is typed exactly as the student entered it (including leading zeros).</p>{% endif %}
+
+    <div class="table-wrap">
+    <table>
+        <tr><th>Date</th><th>Time</th><th>Duration</th><th>Teacher</th><th>Status</th></tr>
+        {% for r in rows %}
+        <tr>
+            <td>{{ r.lecture.lecture_date|date:"d-m-Y" }}</td>
+            <td>{{ r.lecture.start_time|time:"H:i" }}</td>
+            <td>{% if r.lecture.conducted_minutes is not None %}{{ r.lecture.conducted_display }}{% else %}&ndash;{% endif %}</td>
+            <td>{{ r.lecture.teacher.display_name }}</td>
+            <td>{% if r.present %}<span class="badge present">Present</span>{% else %}<span class="badge absent">Absent</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    </div>
+    {% else %}
+    <p>No lectures have been created for this subject yet, so there is no attendance to calculate.</p>
+    {% endif %}
+</div>
+
+<div class="card">
+    <h3>Homework / Assignments &ndash; {{ subject }}</h3>
+    {% if hw_total %}
+    <div class="stats">
+        <div class="stat"><b>{{ hw_done }} / {{ hw_total }}</b>Completed</div>
+        <div class="stat"><b>{% if marks_percent is not None %}{{ marks_percent }}%{% else %}&ndash;{% endif %}</b>Average marks{% if marks_percent is not None %}<br><small>{{ marks_got|floatformat:"-1" }} / {{ marks_out_of }}</small>{% endif %}</div>
+    </div>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Homework</th><th>Due</th><th>Status</th><th>Marks</th><th>Completed on</th></tr>
+        {% for r in hw_rows %}
+        <tr>
+            <td><a href="{% url 'homework_detail' r.hw.pk %}">{{ r.hw.title }}</a></td>
+            <td>{% if r.hw.due_date %}{{ r.hw.due_date|date:"d-m-Y" }}{% else %}&ndash;{% endif %}</td>
+            <td>
+                {% if not r.sub %}<span class="badge none">Not completed</span>
+                {% elif r.status == "Completed late" %}<span class="badge late">Completed late</span>
+                {% else %}<span class="badge present">Completed</span>{% endif %}
+            </td>
+            <td>{% if r.sub and r.sub.marks is not None %}{{ r.sub.marks|floatformat:"-1" }} / {{ r.hw.max_marks }}{% elif r.sub %}Not graded{% else %}&ndash;{% endif %}
+                {% if r.sub.remarks %}<br><small>{{ r.sub.remarks }}</small>{% endif %}</td>
+            <td>
+                {% if r.sub %}
+                    {{ r.sub.submitted_at|date:"d-m-Y H:i" }}
+                {% else %}&ndash;{% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+    </table>
+    </div>
+    {% else %}
+    <p>No homework has been created for this subject yet. <a href="{% url 'homework_list' %}">Create homework</a></p>
+    {% endif %}
+</div>
+{% endif %}
+{% endblock %}

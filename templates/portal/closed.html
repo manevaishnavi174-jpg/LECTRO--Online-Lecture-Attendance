@@ -1,0 +1,18 @@
+{% extends "portal/student_base.html" %}
+{% block content %}
+<div class="card">
+    {% if lecture.status == "cancelled" %}
+    <h1>Lecture Cancelled</h1>
+    <p>The {{ lecture.subject }} lecture has been cancelled. Please contact your teacher.</p>
+    {% elif lecture.status == "postponed" %}
+    <h1>Lecture Postponed</h1>
+    <p>The {{ lecture.subject }} lecture has been postponed to <strong>{{ lecture.lecture_date|date:"d-m-Y" }}</strong> at <strong>{{ lecture.start_time|time:"H:i" }}</strong>. Attendance opens when the lecture starts.</p>
+    {% elif lecture.status == "upcoming" %}
+    <h1>Attendance Not Started</h1>
+    <p>The {{ lecture.subject }} lecture starts on <strong>{{ lecture.lecture_date|date:"d-m-Y" }}</strong> at <strong>{{ lecture.start_time|time:"H:i" }}</strong>. Attendance opens when the lecture starts.</p>
+    {% else %}
+    <h1>Attendance Closed</h1>
+    <p>Attendance for the {{ lecture.subject }} lecture ({{ lecture.lecture_date|date:"d-m-Y" }}, {{ lecture.start_time|time:"H:i" }}) has been closed. Please contact your teacher.</p>
+    {% endif %}
+</div>
+{% endblock %}

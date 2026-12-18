@@ -1,0 +1,49 @@
+{% csrf_token %}
+<script>
+/* "Join Meet" buttons:
+   1. Remember the moment the teacher joined (the lecture duration starts here).
+   2. For a running lecture, when the teacher closes the Google Meet window, ask to stop
+      attendance - the moment attendance is stopped is when the duration ends.
+   Set ASK_FIRST = false to stop attendance automatically without asking. */
+(function () {
+    var ASK_FIRST = true;
+    var MIN_OPEN_MS = 5000;   // ignore the window "closing" during page load/redirects
+    var tokenInput = document.querySelector('[name=csrfmiddlewaretoken]');
+    if (!tokenInput) return;
+
+    function post(url) {
+        return fetch(url, {
+            method: 'POST',
+            headers: {'X-CSRFToken': tokenInput.value},
+            credentials: 'same-origin',
+            keepalive: true
+        });
+    }
+
+    function stopAttendance(endUrl) {
+        post(endUrl).then(function () { window.location.reload(); })
+          .catch(function () { alert('Could not stop attendance. Please use the Stop Attendance button on the Edit page.'); });
+    }
+
+    document.querySelectorAll('a.join-meet').forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            var endUrl = link.dataset.endUrl;
+            var joinUrl = link.dataset.joinUrl;
+            if (joinUrl) { post(joinUrl).catch(function () {}); }
+            if (!endUrl) return;                          // not running yet: normal link, just remember the join
+            var win = window.open(link.href, '_blank');   // no "noopener": we need to watch it
+            if (!win) return;                             // popup blocked -> normal link behaviour
+            e.preventDefault();
+            var openedAt = Date.now();
+            var timer = setInterval(function () {
+                if (!win.closed) return;
+                clearInterval(timer);
+                if (Date.now() - openedAt < MIN_OPEN_MS) return;
+                if (!ASK_FIRST || confirm('You left the meeting. Stop attendance for this lecture now?')) {
+                    stopAttendance(endUrl);
+                }
+            }, 1500);
+        });
+    });
+})();
+</script>

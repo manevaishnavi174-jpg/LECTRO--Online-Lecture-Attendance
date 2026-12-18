@@ -1,0 +1,45 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Admin Home</h1>
+    <p>Logged in as <strong>{{ user.username }}</strong>.</p>
+    <a class="btn" href="{% url 'manage_teachers' %}">Manage Teachers</a>
+    <a class="btn" href="{% url 'manage_data' %}">Subjects &amp; Classes</a>
+    <a class="btn" href="{% url 'all_lectures' %}">All Lectures</a>
+    {% if has_profile %}
+        <a class="btn green" href="{% url 'my_lectures' %}">My Lectures (teaching)</a>
+    {% else %}
+        <form method="post" action="{% url 'make_me_teacher' %}" style="display:inline">
+            {% csrf_token %}
+            <button class="btn green">Create my teacher profile </button>
+        </form>
+    {% endif %}
+</div>
+<div class="card">
+    <table>
+        <tr><th>Teachers</th><th>Subjects</th><th>Lectures today</th><th>Total attendance records</th></tr>
+        <tr><td>{{ teacher_count }}</td><td>{{ subject_count }}</td><td>{{ lectures_today }}</td><td>{{ attendance_total }}</td></tr>
+    </table>
+</div>
+<div class="card">
+    <h2>Recent lectures</h2>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Subject</th><th>Class</th><th>Teacher</th><th>Date</th><th>Time</th><th>Present</th><th></th></tr>
+        {% for l in recent %}
+        <tr>
+            <td>{{ l.subject }}</td>
+            <td>{{ l.class_group|default:"-" }}</td>
+            <td>{{ l.teacher.display_name }}</td>
+            <td>{{ l.lecture_date|date:"d-m-Y" }}</td>
+            <td>{{ l.start_time|time:"H:i" }}</td>
+            <td>{{ l.total }}</td>
+            <td><a href="{% url 'attendance_list' l.pk %}">Records</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">No lectures yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+{% endblock %}

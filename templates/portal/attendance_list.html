@@ -1,0 +1,112 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>{{ lecture.subject }} &ndash; Attendance</h1>
+    <p>Date: {{ lecture.lecture_date|date:"d-m-Y" }} &bull; Time: {{ lecture.start_time|time:"H:i" }} &bull; Status:
+        <span class="badge {{ lecture.status }}">{{ lecture.status_label }}</span>
+        &bull; Total present: <strong>{{ records|length }}</strong>
+        {% if lecture.conducted_minutes is not None %}&bull; Time conducted: <strong>{{ lecture.conducted_display }}</strong>{% endif %}</p>
+
+
+    <p><strong>Student attendance link (share only this with students):</strong></p>
+    <div class="linkbox" id="slink">
+    <a href="{{ student_url }}" target="_blank" rel="noopener">
+        {{ student_url }}
+    </a>
+    </div>
+
+    {% if local_link %}
+    <div class="msg error" style="margin-top:12px">
+        This link uses your own computer's address, so it will <strong>not open for students</strong>
+        and WhatsApp will not make it clickable. Host the portal online and set
+        <code>PUBLIC_BASE_URL</code> in <code>settings.py</code> to your public address.
+    </div>
+    {% endif %}
+
+    <div id="share" data-text="{{ share_text }}" data-subject="Attendance - {{ lecture.subject }}" style="margin-top:12px">
+        <button class="btn green" type="button" id="shareBtn" style="display:none">Share&hellip;</button>
+        <a class="btn" style="background:#25d366" target="_blank" rel="noopener"
+           href="https://wa.me/?text={{ share_text|urlencode }}">Share on WhatsApp</a>
+        <a class="btn grey" href="mailto:?subject={{ lecture.subject.name|urlencode }}%20attendance&body={{ share_text|urlencode }}">Share by Email</a>
+        <button class="btn grey" type="button" id="copyBtn">Copy link</button>
+    </div>
+
+    <p style="margin-top:16px">
+        <a class="btn" href="{% url 'export_excel' lecture.pk %}">Download Excel</a>
+        {% if lecture.status != "closed" and lecture.status != "cancelled" %}
+        {% if lecture.status == "open" %}
+        <a class="btn green join-meet" href="{{ lecture.meet_url }}" target="_blank" data-join-url="{% url 'join_lecture' lecture.pk %}" data-end-url="{% url 'end_lecture' lecture.pk %}">Join Google Meet</a>
+        {% else %}
+        <a class="btn green join-meet" href="{{ lecture.meet_url }}" target="_blank" rel="noopener" data-join-url="{% url 'join_lecture' lecture.pk %}">Join Google Meet</a>
+        {% endif %}
+        <a class="btn grey" href="{% url 'edit_lecture' lecture.pk %}">Edit</a>
+        {% endif %}
+        <a class="btn grey" href="{% url 'dashboard' %}">Back</a>
+    </p>
+    <p>
+        {% if records %}
+        <form method="post" action="{% url 'clear_records' lecture.pk %}" style="display:inline"
+              onsubmit="return confirm('Delete ALL {{ records|length }} attendance records of this lecture? This cannot be undone.');">
+            {% csrf_token %}<button class="btn red">Delete all records</button>
+        </form>
+        {% endif %}
+        <form method="post" action="{% url 'delete_lecture' lecture.pk %}" style="display:inline"
+              onsubmit="return confirm('Delete this whole lecture and its records? The student link will stop working. This cannot be undone.');">
+            {% csrf_token %}<button class="btn red">Delete this lecture</button>
+        </form>
+    </p>
+</div>
+
+<div class="card">
+    <div class="table-wrap">
+    <table>
+        <tr><th>Sr.</th><th>Name</th><th>Ticket No.</th><th>Time</th><th></th></tr>
+        {% for record in records %}
+        <tr>
+            <td>{{ forloop.counter }}</td>
+            <td><a href="{% url 'student_report' %}?subject={{ lecture.subject_id }}&ticket={{ record.personal_no }}">{{ record.student_name }}</a></td>
+            <td>{{ record.personal_no }}</td>
+            <td>{{ record.submitted_at|date:"d-m-Y H:i" }}</td>
+            <td>
+                <form method="post" action="{% url 'delete_record' record.pk %}"
+                      onsubmit="return confirm('Delete the record of {{ record.student_name|escapejs }} ({{ record.personal_no }})?');">
+                    {% csrf_token %}<button class="btn red" style="padding:6px 10px;font-size:13px">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5">No attendance records yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+
+<script>
+(function () {
+    var box = document.getElementById('share');
+    var text = box.dataset.text, subject = box.dataset.subject;
+    var url = document.getElementById('slink').innerText.trim();
+
+    var shareBtn = document.getElementById('shareBtn');
+    if (navigator.share) {
+        shareBtn.style.display = 'inline-block';
+        shareBtn.onclick = function () {
+            navigator.share({ title: subject, text: text }).catch(function () {});
+        };
+    }
+
+    var copyBtn = document.getElementById('copyBtn');
+    copyBtn.onclick = function () {
+        function done() { copyBtn.innerText = 'Copied!'; }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(url).then(done);
+        } else {
+            var t = document.createElement('textarea');
+            t.value = url; document.body.appendChild(t); t.select();
+            document.execCommand('copy'); document.body.removeChild(t); done();
+        }
+    };
+})();
+</script>
+{% include "portal/_meet_watch.html" %}
+{% endblock %}

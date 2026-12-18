@@ -1,0 +1,74 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>{{ hw.title }}</h1>
+    <p>Subject: <strong>{{ hw.subject }}</strong>{% if hw.class_group %} &bull; {{ hw.class_group }}{% endif %}
+        &bull; Teacher: {{ hw.teacher.display_name }}
+        &bull; Max marks: <strong>{{ hw.max_marks }}</strong>
+        {% if hw.due_date %}&bull; Due: <strong>{{ hw.due_date|date:"d-m-Y" }}</strong>{% endif %}
+        &bull; {% if hw.is_open %}<span class="badge open">OPEN</span>{% else %}<span class="badge closed">CLOSED</span>{% endif %}</p>
+    {% if hw.description %}<p style="white-space:pre-wrap">{{ hw.description }}</p>{% endif %}
+    {% if hw.attachment %}<p><a href="{% url 'homework_attachment' hw.submit_code %}">Download question file</a></p>{% endif %}
+
+    <p><strong>Student link (students open it and confirm they completed the assignment &ndash; share only this):</strong></p>
+    <div class="linkbox" id="slink"><a href="{{ student_url }}" target="_blank" rel="noopener">{{ student_url }}</a></div>
+    {% if local_link %}
+    <div class="msg error" style="margin-top:12px">This link uses your own computer's address, so it will <strong>not open for students</strong>. Set <code>PUBLIC_BASE_URL</code> to your public address.</div>
+    {% endif %}
+    <p style="margin-top:12px">
+        <button class="btn grey" type="button" id="copyBtn">Copy link</button>
+        <form method="post" action="{% url 'homework_toggle' hw.pk %}" style="display:inline">
+            {% csrf_token %}<button class="btn grey">{% if hw.is_open %}Close link{% else %}Open link{% endif %}</button>
+        </form>
+        <form method="post" action="{% url 'homework_delete' hw.pk %}" style="display:inline"
+              onsubmit="return confirm('Delete this homework and all its completion records? This cannot be undone.');">
+            {% csrf_token %}<button class="btn red">Delete homework</button>
+        </form>
+        <a class="btn grey" href="{% url 'homework_list' %}">Back</a>
+    </p>
+</div>
+
+<div class="card">
+    <h2>Students who completed ({{ submissions|length }})</h2>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Student</th><th>Completed on</th><th>Marks (out of {{ hw.max_marks }}) &amp; remarks</th><th></th></tr>
+        {% for s in submissions %}
+        <tr>
+            <td>{{ s.student_name }}<br><small>Ticket {{ s.personal_no }}</small><br>
+                <small><a href="{% url 'student_report' %}?subject={{ hw.subject_id }}&ticket={{ s.personal_no }}">Student report</a></small></td>
+            <td>{{ s.submitted_at|date:"d-m-Y H:i" }}</td>
+            <td>
+                <form method="post" style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                    {% csrf_token %}
+                    <input type="hidden" name="submission" value="{{ s.pk }}">
+                    <input type="number" name="marks" step="0.5" min="0" max="{{ hw.max_marks }}" value="{% if s.marks is not None %}{{ s.marks|floatformat:'-1' }}{% endif %}" style="width:90px;margin:0" placeholder="Marks">
+                    <input type="text" name="remarks" value="{{ s.remarks }}" maxlength="200" style="width:200px;margin:0" placeholder="Remarks">
+                    <button class="btn" style="padding:7px 12px">Save</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" action="{% url 'submission_delete' s.pk %}"
+                      onsubmit="return confirm('Remove {{ s.student_name|escapejs }} from the completed list?');">
+                    {% csrf_token %}<button class="btn red" style="padding:6px 10px;font-size:13px">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">No student has marked this as completed yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+<script>
+(function () {
+    var url = document.getElementById('slink').innerText.trim();
+    var b = document.getElementById('copyBtn');
+    b.onclick = function () {
+        function done() { b.innerText = 'Copied!'; }
+        if (navigator.clipboard && window.isSecureContext) { navigator.clipboard.writeText(url).then(done); }
+        else { var t = document.createElement('textarea'); t.value = url; document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t); done(); }
+    };
+})();
+</script>
+{% endblock %}

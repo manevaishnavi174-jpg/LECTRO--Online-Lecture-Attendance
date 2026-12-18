@@ -1,0 +1,58 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Edit Lecture</h1>
+    <p>{{ lecture.subject }}{% if lecture.class_group %} &bull; {{ lecture.class_group }}{% endif %}
+        &bull; {{ lecture.lecture_date|date:"d-m-Y" }} {{ lecture.start_time|time:"H:i" }}
+        &bull; <span class="badge {{ lecture.status }}">{{ lecture.status_label }}</span></p>
+    <a class="btn grey" href="{% url 'attendance_list' lecture.pk %}">Back</a>
+</div>
+
+{% if can_reschedule %}
+<div class="card">
+    <h2>Change time</h2>
+    <p class="helptext">Use this to correct the date or time.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="change">
+        {{ change_form.as_p }}
+        <button class="btn" type="submit">Save new time</button>
+    </form>
+    <form method="post" action="{% url 'start_lecture_now' lecture.pk %}" style="margin-top:12px">
+        {% csrf_token %}
+        <button class="btn green" type="submit">Start this lecture now</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Postpone</h2>
+    <p class="helptext">Move the lecture to a later date/time. Students opening the link will see it is postponed.</p>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="postpone">
+        {{ postpone_form.as_p }}
+        <button class="btn" type="submit">Postpone lecture</button>
+    </form>
+</div>
+
+<div class="card">
+    <h2>Cancel lecture</h2>
+    <p class="helptext">The lecture will be marked CANCELLED and students can no longer mark attendance. This cannot be undone.</p>
+    <form method="post" action="{% url 'cancel_lecture' lecture.pk %}"
+          onsubmit="return confirm('Cancel this lecture? This cannot be undone.');">
+        {% csrf_token %}
+        <button class="btn red" type="submit">Cancel lecture</button>
+    </form>
+</div>
+{% else %}
+<div class="card">
+    <h2>Stop attendance</h2>
+    <p class="helptext">Attendance is open now. Stop it when the lecture is over &ndash; students can then no longer mark attendance. This cannot be undone.</p>
+    <form method="post" action="{% url 'end_lecture' lecture.pk %}"
+          onsubmit="return confirm('Stop attendance for this lecture? Students will no longer be able to mark attendance.');">
+        {% csrf_token %}
+        <button class="btn red" type="submit">Stop Attendance</button>
+    </form>
+</div>
+{% endif %}
+{% endblock %}

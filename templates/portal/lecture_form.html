@@ -1,0 +1,12 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Start New Lecture</h1>
+    <p>The saved Meet link for the chosen subject is used automatically.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn">Start Attendance</button>
+    </form>
+</div>
+{% endblock %}

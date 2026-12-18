@@ -1,0 +1,49 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>All Lectures</h1>
+    <form method="get">
+        <label>Teacher</label>
+        <select name="teacher">
+            <option value="">All teachers</option>
+            {% for t in teachers %}<option value="{{ t.id }}" {% if sel_teacher == t.id|stringformat:"s" %}selected{% endif %}>{{ t.display_name }}</option>{% endfor %}
+        </select>
+        <label>Subject</label>
+        <select name="subject">
+            <option value="">All subjects</option>
+            {% for s in subjects %}<option value="{{ s.id }}" {% if sel_subject == s.id|stringformat:"s" %}selected{% endif %}>{{ s.name }}</option>{% endfor %}
+        </select>
+        <button class="btn">Filter</button>
+    </form>
+</div>
+<div class="card">
+    <form method="post" action="{% url 'bulk_delete_lectures' %}"
+          onsubmit="return confirm('Delete the ticked lectures and ALL their attendance records? This cannot be undone.');">
+    {% csrf_token %}
+    <button class="btn red">Delete ticked lectures</button>
+    <div class="table-wrap">
+    <table>
+        <tr><th><input type="checkbox" id="checkAll" style="width:auto;margin:0" title="Tick all"></th><th>Subject</th><th>Teacher</th><th>Date</th><th>Present</th><th>Duration</th><th>Status</th><th></th></tr>
+        {% for l in lectures %}
+        <tr>
+            <td><input type="checkbox" name="ids" value="{{ l.pk }}" class="rowcheck" style="width:auto;margin:0"></td>
+            <td>{{ l.subject }}</td><td>{{ l.teacher.display_name }}</td>
+            <td>{{ l.lecture_date|date:"d-m-Y" }}</td><td>{{ l.total }}</td>
+            <td>{% if l.conducted_minutes is not None %}{{ l.conducted_display }}{% else %}&ndash;{% endif %}</td>
+            <td><span class="badge {{ l.status }}">{{ l.status_label }}</span></td>
+            <td><a href="{% url 'attendance_list' l.pk %}">Records</a><br><a href="{% url 'export_excel' l.pk %}">Excel</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8">No lectures found.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+    </form>
+</div>
+<script>
+document.getElementById('checkAll').addEventListener('change', function () {
+    var on = this.checked;
+    document.querySelectorAll('.rowcheck').forEach(function (c) { c.checked = on; });
+});
+</script>
+{% endblock %}

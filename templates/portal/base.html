@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Attendance Portal</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <link rel="manifest" href="/static/pwa/manifest.webmanifest">
+    <meta name="theme-color" content="#283593">
+    <link rel="icon" href="/static/pwa/icon-192.png">
+    <link rel="apple-touch-icon" href="/static/pwa/icon-192.png">
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener("load", function () { navigator.serviceWorker.register("/sw.js").catch(function () {}); });
+        }
+    </script>
+    <style>
+        * { box-sizing: border-box; }
+        body { font-family: Arial, sans-serif; background: #f3f5fb; margin: 0; color: #202437; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+        header { background: #283593; color: white; padding: 16px 20px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; }
+        header a { color: white; text-decoration: none; }
+        header .nav-left, header .nav-right { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+        header .nav-left { margin-right: auto; }  /* brand + Home stay pinned to the left */
+        header .nav-right { margin-left: auto; }  /* Login / Logout stay pinned to the right */
+        .container { width: 100%; flex: 1; max-width: 950px; margin: 24px auto; padding: 0 14px; }
+        .card { background: white; padding: 22px; margin-bottom: 18px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+        input, select, textarea { width: 100%; font-family: inherit; padding: 12px; margin: 6px 0 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+        label { font-weight: bold; font-size: 14px; }
+        .btn { display: inline-block; background: #3949ab; color: white; padding: 10px 16px; border-radius: 6px; text-decoration: none; border: none; cursor: pointer; font-size: 15px; margin: 2px 4px 2px 0; }
+        .btn.green { background: #2e7d32; }
+        .btn.red { background: #c62828; }
+        .btn.grey { background: #607d8b; }
+        .table-wrap { overflow-x: auto; }
+        table { width: 100%; border-collapse: collapse; }
+        td, th { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; vertical-align: top; }
+        .msg { padding: 12px; margin-bottom: 12px; border-radius: 6px; background: #e8f5e9; }
+        .msg.error { background: #ffebee; color: #b71c1c; }
+        .errorlist { color: #b71c1c; padding-left: 18px; margin: 0 0 8px; }
+        .helptext { color: #666; font-size: 13px; display: block; margin-bottom: 8px; }
+        .badge { padding: 3px 10px; border-radius: 12px; font-size: 13px; color: white; }
+        .badge.open { background: #2e7d32; } .badge.closed { background: #c62828; } .badge.upcoming { background: #ef6c00; } .badge.postponed { background: #6a1b9a; } .badge.cancelled { background: #616161; }
+        .linkbox { background: #eef0fb; padding: 10px; border-radius: 6px; word-break: break-all; font-size: 14px; }
+        textarea { padding: 12px; margin: 6px 0 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="nav-left">
+        <strong>🎓 Attendance Portal</strong>
+        {% block nav_home %}<a href="{% url 'home' %}">Home</a>{% endblock %}
+    </div>
+    <div class="nav-right">
+        {% if user.is_authenticated %}
+            {% if user.is_staff or user.is_superuser %}
+                <a href="{% url 'admin_home' %}">Admin Home</a>
+                <a href="{% url 'manage_teachers' %}">Teachers</a>
+                <a href="{% url 'manage_data' %}">Subjects &amp; Classes</a>
+                <a href="{% url 'all_lectures' %}">All Lectures</a>
+                <a href="{% url 'admin_reports' %}">Teacher Reports</a>
+            {% endif %}
+            {% if user.teacher %}
+                <a href="{% url 'my_lectures' %}">My Lectures</a>
+                <a href="{% url 'my_subjects' %}">My Subjects</a>
+                <a href="{% url 'subject_report' %}">Reports</a>
+            {% endif %}
+            {% if user.is_staff or user.is_superuser or user.teacher %}
+                <a href="{% url 'student_report' %}">Student Report</a>
+                <a href="{% url 'homework_list' %}">Homework</a>
+            {% endif %}
+            <a href="{% url 'teacher_logout' %}">Logout ({{ user.username }})</a>
+        {% else %}
+            {% block nav_login %}<a href="{% url 'teacher_login' %}">Login</a>{% endblock %}
+        {% endif %}
+    </div>
+</header>
+<div class="container">
+    {% block messages %}
+    {% for message in messages %}
+        <div class="msg {% if message.tags == 'error' %}error{% endif %}">{{ message }}</div>
+    {% endfor %}
+    {% endblock %}
+    {% block content %}{% endblock %}
+</div>
+</body>
+</html>

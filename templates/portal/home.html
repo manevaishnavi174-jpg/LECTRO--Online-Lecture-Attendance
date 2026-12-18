@@ -1,0 +1,258 @@
+{% extends "portal/base.html" %}
+
+{# Messages / login errors are shown in a popup on this page #}
+{% block messages %}{% endblock %}
+
+{# Hide the "Home" and "Login" links in the top bar on this page #}
+{% block nav_home %}{% endblock %}
+{% block nav_login %}{% endblock %}
+
+{% block content %}
+<style>
+    /* Let this page fill everything under the header */
+    .container { max-width: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+
+    .split {
+        flex: 1;
+        display: grid;
+        grid-template-columns: 1.1fr 1fr;
+        min-height: 520px;
+    }
+
+    /* ---------- LEFT: branding panel ---------- */
+    .brand-panel {
+        background: linear-gradient(135deg, #eaf2fc 0%, #d3e3f9 55%, #c3d8f5 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 40px 24px;
+    }
+    .brand-logo {
+        width: 150px; height: 150px;
+        background: #fff;
+        border-radius: 24px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 80px;
+        box-shadow: 0 10px 30px rgba(40, 53, 147, .15);
+        margin-bottom: 36px;
+        transition: transform .4s ease, box-shadow .4s ease;
+    }
+    .brand-panel:hover .brand-logo {
+        transform: translateY(-6px) rotate(-4deg);
+        box-shadow: 0 18px 40px rgba(40, 53, 147, .25);
+    }
+
+    /* ---------- LECTRO hover effect ---------- */
+    .brand-title {
+        margin: 0 0 14px;
+        font-size: clamp(44px, 7vw, 92px);
+        font-weight: 900;
+        letter-spacing: 6px;
+        color: #0f1a30;
+        cursor: default;
+        user-select: none;
+        transition: letter-spacing .4s ease, transform .4s ease, text-shadow .4s ease;
+    }
+    .brand-title:hover {                 /* whole word spreads, grows and glows */
+        letter-spacing: 14px;
+        transform: scale(1.05);
+        text-shadow: 0 10px 28px rgba(37, 99, 235, .35);
+    }
+    .brand-title span {
+        display: inline-block;
+        transition: transform .25s ease, color .25s ease;
+    }
+    .brand-title span:hover {            /* each letter jumps up and turns blue */
+        transform: translateY(-14px);
+        color: #2563eb;
+    }
+    .brand-sub {
+        margin: 0;
+        font-size: clamp(12px, 1.5vw, 18px);
+        font-weight: bold;
+        letter-spacing: 6px;
+        text-transform: uppercase;
+        color: #3a4560;
+    }
+
+    /* ---------- RIGHT: dark panel with sign-in card ---------- */
+    .login-panel {
+        background-color: #0a1628;
+        background-image: radial-gradient(rgba(255,255,255,.12) 1px, transparent 1px);
+        background-size: 28px 28px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 32px 24px;
+    }
+    .signin-card {
+        width: 100%;
+        max-width: 480px;
+        background: #fff;
+        border-radius: 28px;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, .45);
+    }
+    .signin-head {
+        background: linear-gradient(180deg, #0a1b33, #0f2748);
+        padding: 36px 36px 28px;
+    }
+    .signin-head h2 { margin: 0 0 12px; color: #fff; font-size: 32px; }
+    .signin-head p  { margin: 0; color: #4f9bff; font-size: 14px; font-weight: bold; letter-spacing: 3px; text-transform: uppercase; }
+    .signin-body { padding: 30px 36px 36px; }
+
+    .notice {
+        background: #fffbe8; border: 1px solid #f5d04c; color: #8a3b00;
+        border-radius: 12px; padding: 14px 16px; margin-bottom: 22px; font-size: 15px; line-height: 1.5;
+    }
+    .signin-body .err {
+        background: #ffebee; border: 1px solid #ef9a9a; color: #b71c1c;
+        border-radius: 12px; padding: 12px 16px; margin-bottom: 18px; font-size: 14px;
+    }
+    .signin-body label {
+        display: block; font-size: 13px; letter-spacing: 1.5px; text-transform: uppercase; color: #3a4a66;
+    }
+    .signin-body input {
+        width: 100%; padding: 14px 16px; margin: 8px 0 20px; font-size: 16px;
+        border: 2px solid #e1e6ef; border-radius: 12px; outline: none; background: #fff;
+        transition: border-color .2s, box-shadow .2s;
+    }
+    .signin-body input:focus { border-color: #2563eb; box-shadow: 0 0 0 4px rgba(37, 99, 235, .15); }
+    .signin-btn {
+        width: 100%; padding: 15px; margin-top: 6px; border: none; border-radius: 12px; cursor: pointer;
+        font-size: 18px; font-weight: bold; color: #fff;
+        background: linear-gradient(180deg, #2f6cf0, #1f4fd8);
+        box-shadow: 0 8px 20px rgba(37, 99, 235, .35);
+        transition: transform .2s ease, box-shadow .2s ease;
+    }
+    .signin-btn:hover { transform: translateY(-2px); box-shadow: 0 12px 26px rgba(37, 99, 235, .5); }
+
+
+    /* ---------- password visibility toggle ---------- */
+    .password-wrap { position: relative; }
+    .password-wrap input { padding-right: 52px; }
+    .toggle-password {
+        position: absolute; right: 8px; top: 8px; width: 46px; height: 50px;
+        background: none; border: none; cursor: pointer; border-radius: 10px;
+        display: flex; align-items: center; justify-content: center; color: #5b6b88; padding: 0;
+    }
+    .toggle-password:hover { background: #eef2fb; color: #2563eb; }
+    .toggle-password svg { width: 22px; height: 22px; }
+
+    /* ---------- warning popup ---------- */
+    .popup-overlay {
+        display: none; position: fixed; inset: 0; z-index: 1000;
+        background: rgba(0,0,0,.5); align-items: center; justify-content: center; padding: 16px;
+    }
+    .popup-overlay.show { display: flex; }
+    .popup-box {
+        background: #fff; border-radius: 18px; max-width: 400px; width: 100%;
+        padding: 30px 26px 24px; text-align: center; box-shadow: 0 12px 40px rgba(0,0,0,.35);
+        animation: popIn .18s ease-out;
+    }
+    .popup-box .icon { font-size: 46px; line-height: 1; margin-bottom: 10px; }
+    .popup-box h2 { margin: 0 0 10px; color: #b71c1c; font-size: 22px; }
+    .popup-box p { margin: 0 0 8px; color: #333; font-size: 15px; }
+    .popup-box .popup-ok {
+        margin-top: 14px; padding: 11px 36px; border: none; border-radius: 10px; cursor: pointer;
+        font-size: 16px; font-weight: bold; color: #fff; background: #c62828;
+    }
+    @keyframes popIn { from { transform: scale(.9); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+    /* ---------- Mobile / narrow screens: stack the panels ---------- */
+    @media (max-width: 800px) {
+        .split { grid-template-columns: 1fr; }
+        .brand-panel { padding: 32px 16px; }
+        .brand-logo { width: 100px; height: 100px; font-size: 52px; margin-bottom: 20px; }
+        .signin-head, .signin-body { padding-left: 24px; padding-right: 24px; }
+    }
+</style>
+
+<div class="split">
+    <!-- LEFT -->
+    <section class="brand-panel">
+        <div class="brand-logo">🎓</div>
+        <h1 class="brand-title"><span>L</span><span>E</span><span>C</span><span>T</span><span>R</span><span>O</span></h1>
+        <p class="brand-sub">Smart Lecture Attendance System</p>
+    </section>
+
+    <!-- RIGHT -->
+    <section class="login-panel">
+        <div class="signin-card">
+            <div class="signin-head">
+                <h2>Sign In</h2>
+                <p>Lecture Attendance Portal</p>
+            </div>
+            <div class="signin-body">
+                <div class="notice">For admins and teachers. Students do not need to log in &mdash; just use the link your teacher shares.</div>
+                <form method="post" action="{% url 'home' %}">
+                    {% csrf_token %}
+                    <label for="id_username">Username</label>
+                    <input id="id_username" name="username" value="{{ username }}" placeholder="Enter your username" required autocomplete="username">
+                    <label for="id_password">Password</label>
+                    <div class="password-wrap">
+                        <input id="id_password" name="password" type="password" placeholder="Enter your password" required autocomplete="current-password">
+                        <button type="button" class="toggle-password" id="togglePassword" aria-label="Show password" title="Show password">
+                            <svg id="eyeOpen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg id="eyeClosed" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none">
+                                <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94"/>
+                                <path d="M9.9 4.24A10.9 10.9 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/>
+                                <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <button type="submit" class="signin-btn">Login</button>
+                </form>
+            </div>
+        </div>
+    </section>
+</div>
+
+<!-- Warning popup (wrong credentials / system messages) -->
+<div class="popup-overlay{% if login_error or messages %} show{% endif %}" id="errorPopup" role="alertdialog" aria-modal="true" aria-labelledby="popupTitle">
+    <div class="popup-box">
+        <div class="icon">⚠️</div>
+        <h2 id="popupTitle">Warning</h2>
+        {% if login_error %}<p>{{ login_error }}</p>{% endif %}
+        {% for message in messages %}<p>{{ message }}</p>{% endfor %}
+        <button type="button" class="popup-ok" id="closePopup">OK</button>
+    </div>
+</div>
+
+<script>
+(function () {
+    var pwd = document.getElementById('id_password');
+    var btn = document.getElementById('togglePassword');
+    var eyeOpen = document.getElementById('eyeOpen');
+    var eyeClosed = document.getElementById('eyeClosed');
+    btn.addEventListener('click', function () {
+        var show = pwd.type === 'password';
+        pwd.type = show ? 'text' : 'password';
+        eyeOpen.style.display = show ? 'none' : '';
+        eyeClosed.style.display = show ? '' : 'none';
+        btn.setAttribute('aria-label', show ? 'Hide password' : 'Show password');
+        btn.title = show ? 'Hide password' : 'Show password';
+        pwd.focus();
+    });
+
+    var popup = document.getElementById('errorPopup');
+    var closeBtn = document.getElementById('closePopup');
+    function closePopup() {
+        popup.classList.remove('show');
+        pwd.value = '';
+        pwd.focus();
+    }
+    closeBtn.addEventListener('click', closePopup);
+    popup.addEventListener('click', function (e) { if (e.target === popup) closePopup(); });
+    document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && popup.classList.contains('show')) closePopup();
+    });
+    if (popup.classList.contains('show')) { closeBtn.focus(); }
+    else { document.getElementById('id_username').focus(); }
+})();
+</script>
+{% endblock %}

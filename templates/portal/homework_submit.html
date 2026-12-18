@@ -1,0 +1,19 @@
+{% extends "portal/student_base.html" %}
+{% block content %}
+<div class="card">
+    <h1>{{ hw.title }}</h1>
+    <p>{{ hw.subject }} &bull; Teacher: {{ hw.teacher.display_name }}
+        {% if hw.due_date %}&bull; Due: {{ hw.due_date|date:"d-m-Y" }}{% endif %}
+        &bull; Max marks: {{ hw.max_marks }}</p>
+    {% if hw.description %}<p style="white-space:pre-wrap">{{ hw.description }}</p>{% endif %}
+    {% if hw.attachment %}<p><a href="{% url 'homework_attachment' hw.submit_code %}">Download question file</a></p>{% endif %}
+    <h2>Mark as Completed</h2>
+    <p>Do the assignment in your notebook / as instructed by your teacher. Do <strong>not</strong> upload anything here &ndash; just confirm below that you have completed it.</p>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn">Confirm Completed</button>
+    </form>
+    <small>Ticket Number must contain digits only. Your teacher will check your work and give marks.</small>
+</div>
+{% endblock %}

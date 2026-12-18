@@ -1,0 +1,7 @@
+{% extends "portal/student_base.html" %}
+{% block content %}
+<div class="card">
+    <h1>{% if created %}Marked as Completed ✓{% else %}Already Marked Completed ✓{% endif %}</h1>
+    <p>Thank you, <strong>{{ sub.student_name }}</strong> (Ticket No. {{ sub.personal_no }}). Your completion of <strong>{{ hw.title }}</strong> ({{ hw.subject }}) has been recorded. Your teacher will give your marks.</p>
+</div>
+{% endblock %}

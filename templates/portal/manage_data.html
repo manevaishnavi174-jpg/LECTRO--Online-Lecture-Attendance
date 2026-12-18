@@ -1,0 +1,63 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Subjects</h1>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="kind" value="subject">
+        {{ subject_form.as_p }}
+        <button class="btn">Add Subject</button>
+    </form>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Subject</th><th>Code</th><th></th></tr>
+        {% for s in subjects %}
+        <tr>
+            <td>{{ s.name }}</td><td>{{ s.code }}</td>
+            <td>
+                {% if s.lecture_count %}
+                <form method="post" action="{% url 'delete_subject' s.pk %}"
+                      onsubmit="return confirm('Permanently delete {{ s.name|escapejs }} together with {{ s.lecture_count }} lecture(s) and {{ s.record_count }} attendance record(s)? This cannot be undone.');">
+                    {% csrf_token %}<input type="hidden" name="force" value="1">
+                    <button class="btn red">Delete subject + {{ s.lecture_count }} lecture(s) &amp; records</button>
+                </form>
+                {% else %}
+                <form method="post" action="{% url 'delete_subject' s.pk %}" onsubmit="return confirm('Delete this subject?');">
+                    {% csrf_token %}<button class="btn red">Delete</button>
+                </form>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="3">No subjects yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+<div class="card">
+    <h1>Classes / Groups</h1>
+    <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="kind" value="class">
+        {{ class_form.as_p }}
+        <button class="btn">Add Class</button>
+    </form>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Class</th><th></th></tr>
+        {% for c in classes %}
+        <tr>
+            <td>{{ c.name }}</td>
+            <td>
+                <form method="post" action="{% url 'delete_class' c.pk %}" onsubmit="return confirm('Delete this class?');">
+                    {% csrf_token %}<button class="btn red">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="2">No classes yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+{% endblock %}

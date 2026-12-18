@@ -1,0 +1,7 @@
+db.sqlite3
+media/*
+!media/.gitkeep
+staticfiles/
+__pycache__/
+*.pyc
+tunnel.log

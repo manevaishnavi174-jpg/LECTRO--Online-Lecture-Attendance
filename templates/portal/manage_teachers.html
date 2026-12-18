@@ -1,0 +1,52 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Add Teacher</h1>
+    <form method="post">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn">Create Teacher Account</button>
+    </form>
+</div>
+<div class="card">
+    <h2>Teachers</h2>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Name</th><th>Username</th><th>Status</th><th>Lectures</th><th>Change password</th><th></th><th></th></tr>
+        {% for t in teachers %}
+        <tr>
+            <td>{{ t.display_name }}</td>
+            <td>{{ t.user.username }}</td>
+            <td>{% if t.user.is_active %}<span class="badge open">ACTIVE</span>{% else %}<span class="badge closed">DISABLED</span>{% endif %}</td>
+            <td>{{ t.lecture_count }}<br><small>{{ t.record_count }} records</small></td>
+            <td>
+                <form method="post" action="{% url 'teacher_action' t.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="password">
+                    <input name="new_password" type="text" placeholder="New password" style="width:150px;display:inline-block;margin:0">
+                    <button class="btn grey">Set</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" action="{% url 'teacher_action' t.pk %}">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle">
+                    <button class="btn {% if t.user.is_active %}red{% else %}green{% endif %}">{% if t.user.is_active %}Disable{% else %}Enable{% endif %}</button>
+                </form>
+            </td>
+            <td>
+                <form method="post" action="{% url 'teacher_action' t.pk %}"
+                      onsubmit="return confirm('Permanently delete {{ t.display_name|escapejs }}?\n\nThis also deletes {{ t.lecture_count }} lecture(s) and all their attendance records. This cannot be undone.\n\nTip: download the Excel files first.');">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="delete">
+                    <button class="btn red">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7">No teachers yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+{% endblock %}

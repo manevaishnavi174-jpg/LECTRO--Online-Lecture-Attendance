@@ -1,0 +1,37 @@
+{% extends "portal/base.html" %}
+{% block content %}
+{% if form %}
+<div class="card">
+    <h1>New Homework</h1>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="btn green" type="submit">Create Homework</button>
+    </form>
+    {% if not form.fields.subject.queryset.exists %}
+    <p class="helptext">You have no subjects yet. Add one in <a href="{% url 'my_subjects' %}">My Subjects</a> first.</p>
+    {% endif %}
+</div>
+{% endif %}
+
+<div class="card">
+    <h2>Homework</h2>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Title</th><th>Subject</th><th>Due</th><th>Completed</th><th>Status</th><th></th></tr>
+        {% for hw in homeworks %}
+        <tr>
+            <td><a href="{% url 'homework_detail' hw.pk %}">{{ hw.title }}</a></td>
+            <td>{{ hw.subject }}{% if hw.class_group %}<br><small>{{ hw.class_group }}</small>{% endif %}</td>
+            <td>{% if hw.due_date %}{{ hw.due_date|date:"d-m-Y" }}{% else %}&ndash;{% endif %}</td>
+            <td>{{ hw.sub_count }}</td>
+            <td>{% if hw.is_open %}<span class="badge open">OPEN</span>{% else %}<span class="badge closed">CLOSED</span>{% endif %}</td>
+            <td><a href="{% url 'homework_detail' hw.pk %}">View &amp; give marks</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No homework created yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+{% endblock %}

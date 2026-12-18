@@ -1,0 +1,62 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Download Report</h1>
+    <p class="helptext">Choose filters (all optional) and download the attendance report as an Excel file.</p>
+    <form method="get" action="{% url 'download_report' %}">
+        <label>Subject</label>
+        <select name="subject">
+            <option value="">All my subjects</option>
+            {% for a in assignments %}
+            <option value="{{ a.subject.id }}">{{ a.subject }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Batch</label>
+        <select name="batch">
+            <option value="">All batches</option>
+            {% for c in class_groups %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Date</label>
+        <input type="date" name="lecture_date">
+
+        <label>Time (lecture start)</label>
+        <input type="time" name="lecture_time">
+
+        <button class="btn green" type="submit">&#11015; Download Report (Excel)</button>
+    </form>
+</div>
+
+<div class="card">
+    <h1>All Lectures Report</h1>
+    <p class="helptext">One Excel file with <strong>all your lectures</strong>: every lecture with its attendance count and time conducted, the total time, a student-wise summary and a present/absent sheet. Filters are optional.</p>
+    <form method="get" action="{% url 'download_all_lectures' %}">
+        <label>Subject</label>
+        <select name="subject">
+            <option value="">All my subjects</option>
+            {% for a in assignments %}
+            <option value="{{ a.subject.id }}">{{ a.subject }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Batch</label>
+        <select name="batch">
+            <option value="">All batches</option>
+            {% for c in class_groups %}
+            <option value="{{ c.id }}">{{ c.name }}</option>
+            {% endfor %}
+        </select>
+
+        <label>From date</label>
+        <input type="date" name="date_from">
+
+        <label>To date</label>
+        <input type="date" name="date_to">
+
+        <button class="btn green" type="submit">&#11015; Download All Lectures Report (Excel)</button>
+    </form>
+</div>
+{% endblock %}

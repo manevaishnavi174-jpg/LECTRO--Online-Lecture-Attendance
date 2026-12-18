@@ -1,0 +1,51 @@
+{% extends "portal/base.html" %}
+{% block content %}
+<div class="card">
+    <h1>Welcome, {{ teacher.display_name }}</h1>
+    <a class="btn" href="{% url 'create_lecture' %}">+ Start New Lecture</a>
+    <a class="btn grey" href="{% url 'my_subjects' %}">My Subjects &amp; Meet Links</a>
+    <a class="btn grey" href="{% url 'subject_report' %}">Subject Report</a>
+    <a class="btn grey" href="{% url 'student_report' %}">Student Report</a>
+    <a class="btn grey" href="{% url 'homework_list' %}">Homework</a>
+    <p style="margin:14px 0 0">
+        Total lecture time conducted: <strong>{{ total_time }}</strong>
+        <small style="color:#666">({{ timed_count }} lecture{{ timed_count|pluralize }}{% if untimed_count %}; {{ untimed_count }} finished lecture{{ untimed_count|pluralize }} without a recorded duration not counted{% endif %})</small>
+    </p>
+</div>
+<div class="card">
+    <h2>Your Lectures</h2>
+    <div class="table-wrap">
+    <table>
+        <tr><th>Subject</th><th>Date</th><th>Present</th><th>Duration</th><th>Status</th><th>Actions</th></tr>
+        {% for lecture in lectures %}
+        <tr>
+            <td>{{ lecture.subject }}{% if lecture.class_group %}<br><small>{{ lecture.class_group }}</small>{% endif %}</td>
+            <td>{{ lecture.lecture_date|date:"d-m-Y" }}<br><small>{{ lecture.start_time|time:"H:i" }}</small></td>
+            <td>{{ lecture.total }}</td>
+            <td>{% if lecture.conducted_minutes is not None %}{{ lecture.conducted_display }}{% else %}&ndash;{% endif %}</td>
+            <td><span class="badge {{ lecture.status }}">{{ lecture.status_label }}</span></td>
+            <td>
+                <a href="{% url 'attendance_list' lecture.pk %}">Records &amp; Link</a><br>
+                <a href="{% url 'export_excel' lecture.pk %}">Download Excel</a>
+                {% if lecture.status != "closed" and lecture.status != "cancelled" %}
+                {% if lecture.status == "open" %}
+                <br><a class="join-meet" href="{{ lecture.meet_url }}" target="_blank" data-join-url="{% url 'join_lecture' lecture.pk %}" data-end-url="{% url 'end_lecture' lecture.pk %}">Join Meet</a>
+                {% else %}
+                <br><a class="join-meet" href="{{ lecture.meet_url }}" target="_blank" rel="noopener" data-join-url="{% url 'join_lecture' lecture.pk %}">Join Meet</a>
+                {% endif %}
+                <br><a href="{% url 'edit_lecture' lecture.pk %}">Edit</a>
+                {% endif %}
+                <form method="post" action="{% url 'delete_lecture' lecture.pk %}" style="margin-top:6px"
+                      onsubmit="return confirm('Delete this lecture and its {{ lecture.total }} attendance record(s)? This cannot be undone.');">
+                    {% csrf_token %}<button class="btn red" style="padding:5px 10px;font-size:13px">Delete</button>
+                </form>
+            </td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">No lectures created yet.</td></tr>
+        {% endfor %}
+    </table>
+    </div>
+</div>
+{% include "portal/_meet_watch.html" %}
+{% endblock %}
